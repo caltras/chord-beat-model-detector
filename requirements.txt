@@ -27,5 +27,6 @@ cython>=0.29.0
 jams>=0.3.4
 pydub>=0.25.1
 
-# Spleeter (optional, might need specialized install instructions)
+# Source Separation
+# demucs installed via git in setup_local.sh
 

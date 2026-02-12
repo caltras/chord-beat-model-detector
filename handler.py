@@ -96,15 +96,57 @@ def init_chord_model():
     
     print(f"Chord-CNN-LSTM loaded with {len(chord_models)} sub-models.")
 
-def run_beat_inference(audio_path):
-    """Run Beat-Transformer inference"""
-    # Simply reusing logic from predict.py, adapted for handler
-    audio, sr = librosa.load(audio_path, sr=44100, mono=True)
-    mel_spec = librosa.feature.melspectrogram(y=audio, sr=sr, n_fft=2048, hop_length=1024, n_mels=128, fmin=30, fmax=11000)
-    mel_spec_db = librosa.power_to_db(mel_spec, ref=np.max).T
-    demixed_spec = np.stack([mel_spec_db] * 5, axis=0) # (5, time, 128)
+# ... imports ...
+from demucs_wrapper import separate_audio
+
+# ... (init_beat_model, init_chord_model same as before) ...
+
+def run_beat_inference(audio_path, use_demucs=True):
+    """Run Beat-Transformer inference with optional Demucs separation"""
     
-    # Run inference (simplified non-chunked for brevity, can expand if OOM)
+    if use_demucs:
+        # 1. Separate audio with Demucs
+        with tempfile.TemporaryDirectory() as temp_dir:
+            print("Running source separation...")
+            stems_dir = separate_audio(audio_path, temp_dir, device=device)
+            
+            # 2. Load stems
+            stems = {}
+            for stem_name in ["vocals", "drums", "bass", "other"]:
+                stem_path = stems_dir / f"{stem_name}.wav"
+                if stem_path.exists():
+                    y, sr = librosa.load(str(stem_path), sr=44100, mono=True)
+                    stems[stem_name] = y
+                else:
+                    print(f"Warning: Stem {stem_name} not found!")
+                    stems[stem_name] = np.zeros(1)
+            
+            # 3. Construct 5-channel input
+            min_len = min(len(s) for s in stems.values())
+            
+            specs = []
+            ordered_stems = [stems["vocals"], stems["drums"], stems["bass"], stems["other"], stems["other"]]
+            
+            for y in ordered_stems:
+                y_trimmed = y[:min_len]
+                mel = librosa.feature.melspectrogram(y=y_trimmed, sr=44100, n_fft=2048, hop_length=1024, n_mels=128, fmin=30, fmax=11000)
+                mel_db = librosa.power_to_db(mel, ref=np.max).T
+                specs.append(mel_db)
+                
+            demixed_spec = np.stack(specs, axis=0) # (5, time, 128)
+            
+    else:
+        # Fallback: Naive duplication of original audio
+        print("Skipping source separation (use_demucs=False). Using original audio.")
+        y, sr = librosa.load(audio_path, sr=44100, mono=True)
+        mel = librosa.feature.melspectrogram(y=y, sr=44100, n_fft=2048, hop_length=1024, n_mels=128, fmin=30, fmax=11000)
+        mel_db = librosa.power_to_db(mel, ref=np.max).T
+        
+        # Duplicate 5 times
+        specs = [mel_db] * 5
+        demixed_spec = np.stack(specs, axis=0) # (5, time, 128)
+
+    # 4. Run inference
     with torch.no_grad():
         model_input = torch.from_numpy(demixed_spec).float().unsqueeze(0).to(device)
         # Pad context
@@ -122,7 +164,7 @@ def run_beat_inference(audio_path):
     ), axis=-1)
     downbeat_pred = downbeat_tracker(combined_act)
     downbeat_times = downbeat_pred[downbeat_pred[:, 1] == 1][:, 0]
-    
+        
     return beat_times, downbeat_times
 
 def run_chord_inference(audio_path):
@@ -167,8 +209,11 @@ def handler(event):
         audio_path = download_file(audio_url)
         print(f"Downloaded audio to {audio_path}")
         
+        # Get options
+        use_demucs = job_input.get("use_demucs", True)
+
         # Run Beat Detection
-        beat_times, downbeat_times = run_beat_inference(audio_path)
+        beat_times, downbeat_times = run_beat_inference(audio_path, use_demucs=use_demucs)
         
         # Run Chord Detection
         chordlab = run_chord_inference(audio_path)

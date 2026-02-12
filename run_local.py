@@ -21,6 +21,7 @@ def main():
         sys.exit(1)
 
     audio_source = sys.argv[1]
+    use_demucs = "--no-demucs" not in sys.argv
     
     # Handle local files by converting to file:// URL if needed
     # (The handler expects a URL and uses requests.get, so we might need to patch download_file
@@ -34,11 +35,13 @@ def main():
         
     start_job = {
         "input": {
-            "audio": audio_source
+            "audio": audio_source,
+            "use_demucs": use_demucs
         }
     }
     
     print(f"Running handler with audio: {audio_source}")
+    print(f"Demucs enabled: {use_demucs}")
     
     try:
         # Ensure models are loaded (handler.py does this on import, but we can call init if needed)

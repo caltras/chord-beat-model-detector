@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import demucs.pretrained
 
 def check_models():
     """Verify that model files exist"""
@@ -15,6 +16,14 @@ def check_models():
     chord_cache = base_dir / "chord_model" / "cache_data"
     if not chord_cache.exists():
         print(f"WARNING: Chord-CNN-LSTM cache_data not found at {chord_cache}")
+        
+    # Download Demucs model
+    print("Pre-downloading Demucs model 'htdemucs'...")
+    try:
+        demucs.pretrained.get_model("htdemucs")
+        print("Demucs model downloaded.")
+    except Exception as e:
+        print(f"Failed to download Demucs model: {e}")
         
     print("Model check complete.")
 
