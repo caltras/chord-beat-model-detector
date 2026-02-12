@@ -1,0 +1,64 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+env1/
+env2/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Documentation (except main README)
+README_Run.md
+instructions_env1.md
+instructions_env2.md
+
+# Data files
+data/
+*.npz
+*.npy
+demixed_spectrogram*.npy
+output_with_clicks.wav
+downbeats_measures.txt
+
+# Training/testing files
+save/
+preprocessing/
+code/ablation_models/
+code/eight_fold_test.py
+code/train.py
+code/train.sh
+code/spectrogram_dataset.py
+code/optimizer.py
+code/visiualize_attention.py
+
+# Temporary files
+*.tmp
+*.temp
+.cache/

@@ -1,0 +1,23 @@
+build:
+  gpu: true
+  python_version: "3.9"
+  
+  system_packages:
+    - "libsndfile1"
+    - "ffmpeg"
+  
+  python_packages:
+    - "torch==2.0.1"
+    - "torchvision==0.15.2"
+    - "torchaudio==2.0.2"
+    - "librosa==0.10.1"
+    - "numpy==1.24.3"
+    - "soundfile==0.12.1"
+    - "Cython==0.29.36"
+    - "mido==1.2.10"
+  
+  run:
+    # Install madmom from source for compatibility
+    - pip install git+https://github.com/CPJKU/madmom.git
+
+predict: "predict.py:Predictor"
